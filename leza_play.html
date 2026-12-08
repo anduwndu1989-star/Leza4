@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leza Play – ቨርቹዋል ጌሞች</title>
+<meta name="claude:search" content="A mobile mini app with four casino-style games played with free virtual coins only: Keno, Roulette, Crash and Slots. Amharic interface, daily bonus, balance saved in the browser. Designed to open inside Telegram as a Mini App. No real money.">
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--tx:#161a2b;--mut:#6b7090;--ac:#7c4dff;--ok:#12a150;--bad:#e5384f;--line:#dde0ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1224;--card:#161d36;--tx:#eef0fb;--mut:#9aa1c7;--line:#273052}}
+:root[data-theme="dark"]{--bg:#0d1224;--card:#161d36;--tx:#eef0fb;--mut:#9aa1c7;--line:#273052}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans Ethiopic",sans-serif;max-width:520px;margin:0 auto;padding:12px}
+.top{display:flex;gap:8px;align-items:center}
+.bal{flex:1;background:var(--ac);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;font-size:20px}
+.bal small{display:block;font-size:11px;font-weight:400;opacity:.85}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border:0;font-weight:700;width:100%;padding:14px;font-size:16px;margin-top:10px}
+button:disabled{opacity:.5}
+.note{font-size:12px;color:var(--mut);margin:8px 2px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100px}
+.sec{display:none}.sec.on{display:block}
+.msg{min-height:22px;margin-top:10px;font-weight:700;text-align:center}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+#kgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}
+#kgrid button{padding:7px 0;font-size:13px;border-radius:8px}
+#kgrid .on{background:var(--ac);color:#fff}
+#kgrid .hit{background:var(--ok);color:#fff}
+#kgrid .draw{background:var(--line)}
+.big{font-size:56px;font-weight:800;text-align:center;margin:8px 0}
+.red{color:var(--bad)}.green{color:var(--ok)}
+.reels{display:flex;gap:8px;justify-content:center;font-size:56px;margin:10px 0}
+.reels span{background:var(--bg);border:1px solid var(--line);border-radius:14px;width:84px;text-align:center;padding:8px 0}
+.hist span{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.hist .w{color:var(--ok)}.hist .l{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bal"><small>ቀሪ ሳንቲም (ቨርቹዋል)</small>🪙 <span id="bal">0</span></div>
+  <button id="daily">🎁 +200</button>
+</div>
+<p class="note">⚠️ ይህ መዝናኛ ብቻ ነው። ሳንቲሞቹ ቨርቹዋል ናቸው፣ ወደ እውነተኛ ገንዘብ አይቀየሩም።</p>
+
+<div class="card">
+  <div class="row">
+    <span>ውርርድ:</span><input id="bet" type="number" value="50" min="10" inputmode="numeric">
+    <button data-q="10">10</button><button data-q="100">100</button><button data-q="500">500</button><button data-q="max">ሁሉም</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="on" data-t="keno">ኬኖ</button><button data-t="roul">ሩሌት</button><button data-t="crash">ክራሽ</button><button data-t="slots">ስሎት</button>
+</div>
+
+<div id="keno" class="sec on card">
+  <div class="note">እስከ 5 ቁጥሮች ይምረጡ (<b id="kcnt">0</b>/5)። 10 ቁጥሮች ይወጣሉ፤ በገጠሙ ቁጥር ያሸንፋሉ።</div>
+  <div id="kgrid"></div>
+  <button class="p" id="kgo">ጀምር</button>
+  <div class="msg" id="kmsg"></div>
+</div>
+
+<div id="roul" class="sec card">
+  <div class="big" id="rout">?</div>
+  <div class="row" id="rbets">
+    <button data-b="red" class="on">🔴 ቀይ ×2</button><button data-b="black">⚫ ጥቁር ×2</button>
+    <button data-b="even">ጎዶሎ ×2</button><button data-b="odd">ሙሉ ×2</button>
+    <button data-b="low">1-18 ×2</button><button data-b="high">19-36 ×2</button>
+    <button data-b="num">ቁጥር ×36</button><input id="rnum" type="number" min="0" max="36" value="7" style="width:70px">
+  </div>
+  <button class="p" id="rgo">አሽከርክር</button>
+  <div class="msg" id="rmsg"></div>
+</div>
+
+<div id="crash" class="sec card">
+  <div class="big" id="cmul">1.00×</div>
+  <div class="note" style="text-align:center">ብዜቱ ይጨምራል። ሳይወድቅ በፊት ብሩን ያውጡ!</div>
+  <button class="p" id="cgo">ውርርድ ጀምር</button>
+  <div class="msg" id="cmsg"></div>
+  <div class="row hist" id="chist"></div>
+</div>
+
+<div id="slots" class="sec card">
+  <div class="reels"><span id="s0">🍒</span><span id="s1">🍋</span><span id="s2">🔔</span></div>
+  <div class="note" style="text-align:center">3 ተመሳሳይ: 🍒×5 🍋×8 🔔×15 ⭐×25 💎×50 7️⃣×100 · 2 🍒 = ×2</div>
+  <button class="p" id="sgo">አሽከርክር</button>
+  <div class="msg" id="smsg"></div>
+</div>
+
+<p style="text-align:center"><button id="reset" style="font-size:12px">ዳግም ጀምር (1000 🪙)</button></p>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let coins=1000,last=0;
+try{const s=JSON.parse(localStorage.getItem('lz')||'null');if(s){coins=s.c;last=s.l}}catch(e){}
+function save(){try{localStorage.setItem('lz',JSON.stringify({c:coins,l:last}))}catch(e){}}
+function ui(){$('#bal').textContent=coins.toLocaleString()}
+function msg(id,t,c){const e=$(id);e.textContent=t;e.className='msg '+(c||'')}
+function take(id){
+  const b=Math.floor(+$('#bet').value);
+  if(!(b>=10)){msg(id,'ዝቅተኛ ውርርድ 10 ነው','bad');return 0}
+  if(b>coins){msg(id,coins<10?'ሳንቲም አልቋል። ዕለታዊ ጉርሻ ይውሰዱ ወይም ዳግም ይጀምሩ።':'በቂ ሳንቲም የለም','bad');return 0}
+  coins-=b;ui();save();return b}
+function pay(a){coins+=a;ui();save()}
+function result(id,b,m){const w=Math.floor(b*m);pay(w);
+  msg(id,w>0?`🎉 +${w} 🪙 (×${m})`:`😢 -${b} 🪙`,w>0?'ok':'bad');return w}
+
+$$('[data-q]').forEach(b=>b.onclick=()=>{$('#bet').value=b.dataset.q==='max'?coins:b.dataset.q});
+$$('[data-t]').forEach(b=>b.onclick=()=>{
+  $$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));
+  $$('.sec').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t))});
+$('#daily').onclick=()=>{
+  if(Date.now()-last<864e5){$('#daily').textContent='⏳ ነገ';return}
+  last=Date.now();pay(200);$('#daily').textContent='✅ +200'};
+let rs=0;
+$('#reset').onclick=()=>{
+  if(!rs){rs=1;$('#reset').textContent='እርግጠኛ ነዎት? እንደገና ይጫኑ';setTimeout(()=>{rs=0;$('#reset').textContent='ዳግም ጀምር (1000 🪙)'},3000);return}
+  coins=1000;last=0;rs=0;ui();save();$('#reset').textContent='ዳግም ጀምር (1000 🪙)'};
+
+/* KENO */
+const kp=new Set(),kg=$('#kgrid');let kbusy=false;
+for(let i=1;i<=80;i++){const b=document.createElement('button');b.textContent=i;
+  b.onclick=()=>{if(kbusy)return;
+    if(kp.has(i)){kp.delete(i);b.classList.remove('on')}
+    else if(kp.size<5){kp.add(i);b.classList.add('on')}
+    $('#kcnt').textContent=kp.size};kg.append(b)}
+const KP={1:{1:3},2:{1:1,2:9},3:{2:2,3:25},4:{2:1,3:5,4:60},5:{3:2,4:12,5:150}};
+$('#kgo').onclick=async()=>{
+  if(kbusy)return;
+  if(!kp.size){msg('#kmsg','ቢያንስ 1 ቁጥር ይምረጡ','bad');return}
+  const b=take('#kmsg');if(!b)return;
+  kbusy=true;msg('#kmsg','');
+  const cells=[...kg.children];cells.forEach(c=>c.classList.remove('hit','draw'));
+  const pool=cells.map((_,i)=>i+1),draw=[];
+  for(let i=0;i<10;i++)draw.push(pool.splice(Math.random()*pool.length|0,1)[0]);
+  let hits=0;
+  for(const n of draw){await sleep(170);
+    if(kp.has(n)){cells[n-1].classList.add('hit');hits++}else cells[n-1].classList.add('draw')}
+  result('#kmsg',b,(KP[kp.size]||{})[hits]||0);kbusy=false};
+
+/* ROULETTE */
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+let rsel='red',rbusy=false;
+$$('#rbets [data-b]').forEach(b=>b.onclick=()=>{rsel=b.dataset.b;
+  $$('#rbets [data-b]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#rgo').onclick=async()=>{
+  if(rbusy)return;
+  const num=Math.floor(+$('#rnum').value);
+  if(rsel==='num'&&!(num>=0&&num<=36)){msg('#rmsg','ቁጥር ከ0 እስከ 36','bad');return}
+  const b=take('#rmsg');if(!b)return;
+  rbusy=true;msg('#rmsg','');
+  const out=$('#rout'),n=Math.random()*37|0;
+  for(let i=0;i<14;i++){const t=Math.random()*37|0;
+    out.textContent=t;out.className='big '+(t===0?'green':RED.has(t)?'red':'');await sleep(60+i*14)}
+  out.textContent=n;out.className='big '+(n===0?'green':RED.has(n)?'red':'');
+  const win={red:RED.has(n),black:n>0&&!RED.has(n),even:n>0&&n%2===0,odd:n%2===1,
+    low:n>=1&&n<=18,high:n>=19,num:n===num}[rsel];
+  result('#rmsg',b,win?(rsel==='num'?36:2):0);rbusy=false};
+
+/* CRASH */
+let cs=null,ch=[];
+function cur(){return Math.exp(0.15*(performance.now()-cs.t0)/1000)}
+function hist(v,w){ch.unshift(`<span class="${w?'w':'l'}">${v.toFixed(2)}×</span>`);
+  $('#chist').innerHTML=ch.slice(0,8).join('')}
+$('#cgo').onclick=()=>{
+  if(cs){ // cash out
+    const m=cur(),c=cs;clearInterval(c.id);cs=null;
+    $('#cmul').textContent=m.toFixed(2)+'×';
+    result('#cmsg',c.b,Math.floor(m*100)/100);hist(c.cp,1);
+    $('#cgo').textContent='ውርርድ ጀምር';return}
+  const b=take('#cmsg');if(!b)return;
+  msg('#cmsg','');
+  const cp=Math.min(100,Math.max(1,0.97/(1-Math.random())));
+  cs={b,cp,t0:performance.now()};
+  cs.id=setInterval(()=>{
+    const m=cur();
+    if(m>=cs.cp){clearInterval(cs.id);const c=cs;cs=null;
+      $('#cmul').textContent=c.cp.toFixed(2)+'× 💥';$('#cmul').className='big red';
+      msg('#cmsg',`💥 ወድቋል! -${c.b} 🪙`,'bad');hist(c.cp,0);
+      $('#cgo').textContent='ውርርድ ጀምር';return}
+    $('#cmul').className='big green';$('#cmul').textContent=m.toFixed(2)+'×';
+    $('#cgo').textContent=`💰 አውጣ ${Math.floor(cs.b*m)} 🪙`},50);
+  $('#cgo').textContent='💰 አውጣ'};
+
+/* SLOTS */
+const SY=['🍒','🍋','🔔','⭐','💎','7️⃣'],W=[30,25,20,13,8,4],PAY={'🍒':5,'🍋':8,'🔔':15,'⭐':25,'💎':50,'7️⃣':100};
+function pick(){let r=Math.random()*100,i=0;for(;i<W.length;i++){r-=W[i];if(r<0)break}return SY[Math.min(i,5)]}
+let sbusy=false;
+$('#sgo').onclick=async()=>{
+  if(sbusy)return;
+  const b=take('#smsg');if(!b)return;
+  sbusy=true;msg('#smsg','');
+  const fin=[pick(),pick(),pick()],stop=[false,false,false];
+  const id=setInterval(()=>{for(let i=0;i<3;i++)if(!stop[i])$('#s'+i).textContent=SY[Math.random()*6|0]},70);
+  for(let i=0;i<3;i++){await sleep(700+i*350);stop[i]=true;$('#s'+i).textContent=fin[i]}
+  clearInterval(id);
+  let m=0;
+  if(fin[0]===fin[1]&&fin[1]===fin[2])m=PAY[fin[0]];
+  else if(fin.filter(x=>x==='🍒').length>=2)m=2;
+  result('#smsg',b,m);sbusy=false};
+
+ui();
+</script>
+</body>
+</html>
